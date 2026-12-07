@@ -3,3 +3,4 @@ out/
 dist/
 main.js
 *.vsix
+raycast-env.d.ts
