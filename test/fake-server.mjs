@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 const FIX = JSON.parse(readFileSync(new URL("./fixtures.json", import.meta.url), "utf8"));
 export const KEY = "lum_test_key";
-const PAID = new Set(["ceu", "navios", "tensao"]);
+const PAID = new Set(["air_traffic", "vessels", "tension"]);
 
 export class FakeServer {
   constructor({ plan = "entry", sse = false } = {}) {
@@ -50,14 +50,15 @@ export class FakeServer {
 
   answer(name, args) {
     const err = (t) => ({ content: [{ type: "text", text: t }], isError: true });
-    if (name === "e_se") return err("Unknown tool: e_se");
+    if (name === "what_if") return err("Unknown tool: what_if");
     if (PAID.has(name) && this.plan === "entry")
-      return err(`The \`${name}\` tool requires a paid plan (Agents or MCP Business). See plans at https://lumantir.com/en/agente/`);
+      return err(`The \`${name}\` tool requires a paid plan (Agents or MCP Business). See plans at https://lumantir.com/en/agent/`);
     let key = name;
-    if (name === "guerras" && args.pais) key = ["taiwan", "twn"].includes(String(args.pais).toLowerCase()) ? "guerras_pais" : "guerras_sem";
-    if (name === "mercados" && args.busca && !["gold", "oil"].includes(String(args.busca).toLowerCase())) key = "mercados_vazio";
-    if (name === "previsoes" && args.busca && !["oil", "strait", "shipping"].includes(String(args.busca).toLowerCase()))
-      key = "previsoes_vazio";
+    if (name === "wars" && args.country) key = ["taiwan", "twn"].includes(String(args.country).toLowerCase()) ? "wars_country" : "wars_none";
+    if (name === "markets" && args.query && !["gold", "oil"].includes(String(args.query).toLowerCase())) key = "markets_empty";
+    if (name === "forecasts" && args.query && !["oil", "strait", "shipping"].includes(String(args.query).toLowerCase()))
+      key = "forecasts_empty";
+    if (!(key in FIX)) return err(`Unknown tool: ${name}`); // old or misspelled names fail loudly
     const data = { ...FIX[key], licenca: { ref: "test" } };
     return { content: [{ type: "text", text: JSON.stringify(data) }], isError: false };
   }

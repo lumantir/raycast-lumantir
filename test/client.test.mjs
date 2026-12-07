@@ -26,7 +26,7 @@ test("wire format", () =>
     assert.equal(c.headers["accept-language"], "en");
     assert.equal(c.body.method, "tools/call");
     assert.equal(c.body.jsonrpc, "2.0");
-    assert.deepEqual(c.body.params, { name: "estado_do_mundo", arguments: { lingua: "en" } });
+    assert.deepEqual(c.body.params, { name: "world_state", arguments: { language: "en" } });
   }));
 
 test("now", () =>
@@ -46,7 +46,7 @@ test("now", () =>
 
 test("no key: refuses before any request", () =>
   withServer({}, async (s) => {
-    await assert.rejects(new Lumantir({ baseUrl: s.url }).now(), (e) => e instanceof AuthError && e.message.includes("lumantir.com/en/agente"));
+    await assert.rejects(new Lumantir({ baseUrl: s.url }).now(), (e) => e instanceof AuthError && e.message.includes("lumantir.com/en/agent"));
     assert.equal(s.calls.length, 0);
   }));
 
@@ -57,7 +57,7 @@ test("bad key", () =>
 
 test("plan error message", () =>
   withServer({}, async (_s, lm) => {
-    await assert.rejects(lm.call("navios", { area: "ormuz" }), (e) => e instanceof PlanError && !/free/i.test(e.message));
+    await assert.rejects(lm.call("vessels", { area: "ormuz" }), (e) => e instanceof PlanError && !/free/i.test(e.message));
   }));
 
 test("watch on the entry plan locks paid sections", () =>
@@ -68,11 +68,11 @@ test("watch on the entry plan locks paid sections", () =>
     assert.ok(!keys.events.locked && keys.events.points[0].startsWith("Port closed"));
     assert.ok(r.headline.startsWith("4 events"));
     const args = Object.fromEntries(s.calls.map((c) => [c.body.params.name, c.body.params.arguments]));
-    assert.equal(args.ceu.area, "ormuz");
-    assert.equal(args.ceu.limite, 5);
-    assert.equal(args.tensao.regiao, "golfo_persico");
-    assert.equal(args.eventos.regiao, "oriente_medio");
-    assert.equal(args.eventos.horas, 24);
+    assert.equal(args.air_traffic.area, "ormuz");
+    assert.equal(args.air_traffic.limit, 5);
+    assert.equal(args.tension.region, "golfo_persico");
+    assert.equal(args.events.region, "middle_east");
+    assert.equal(args.events.hours, 24);
   }));
 
 test("watch on the paid plan", () =>
@@ -103,10 +103,10 @@ test("worry with nothing found", () =>
 test("whatif falls back to forecasts", () =>
   withServer({}, async (s, lm) => {
     const r = await lm.whatif("What if the strait closes for 14 days");
-    assert.equal(s.tools()[0], "e_se");
-    assert.ok(!("dias" in s.calls[0].body.params.arguments));
+    assert.equal(s.tools()[0], "what_if");
+    assert.ok(!("days" in s.calls[0].body.params.arguments));
     assert.equal(r.sections[0].key, "forecasts");
-    assert.equal(s.calls[1].body.params.arguments.busca, "strait");
+    assert.equal(s.calls[1].body.params.arguments.query, "strait");
     const note = r.sections[r.sections.length - 1];
     assert.equal(note.key, "note");
     assert.equal(note.title, "Simulation");
@@ -121,7 +121,9 @@ test("briefing", () =>
     assert.equal(r.sections[1].points[0], "Alpha: more war in 3 months (64%)");
     assert.equal(r.headline, "Shipping slows near two straits");
     assert.equal(r.subject, "2026-12-05");
-    assert.deepEqual([...s.tools()].sort(), ["estado_do_mundo", "guerras", "mercados", "placar"]);
+    assert.deepEqual([...s.tools()].sort(), ["markets", "track_record", "wars", "world_state"]);
+    const markets = s.calls.find((c) => c.body.params.name === "markets").body.params.arguments;
+    assert.deepEqual(markets, { group: "main", limit: 3, language: "en" });
   }));
 
 test("server-sent events answers", () =>
@@ -141,10 +143,10 @@ test("cache reuses an identical answer", async () => {
     const lm = new Lumantir({ apiKey: KEY, baseUrl: s.url, cacheTtlMs: 1000, now: () => t });
     await lm.now();
     await lm.briefing();
-    assert.equal(s.tools().filter((x) => x === "estado_do_mundo").length, 1);
+    assert.equal(s.tools().filter((x) => x === "world_state").length, 1);
     t = 5000;
     await lm.now();
-    assert.equal(s.tools().filter((x) => x === "estado_do_mundo").length, 2);
+    assert.equal(s.tools().filter((x) => x === "world_state").length, 2);
   } finally {
     await s.close();
   }
@@ -167,9 +169,9 @@ test("HTTP 429 and day limit become RateLimitError", async () => {
 });
 
 test("JSON-RPC method errors naming the tool become ToolUnavailable", async () => {
-  const body = { jsonrpc: "2.0", id: 1, error: { code: -32602, message: "Tool e_se is not available" } };
+  const body = { jsonrpc: "2.0", id: 1, error: { code: -32602, message: "Tool what_if is not available" } };
   const lm = new Lumantir({ apiKey: KEY, fetch: fakeFetch(200, body, { "content-type": "application/json" }) });
-  await assert.rejects(lm.call("e_se"), ToolUnavailable);
+  await assert.rejects(lm.call("what_if"), ToolUnavailable);
 });
 
 test("structuredContent wins, plain text falls back to resposta", async () => {

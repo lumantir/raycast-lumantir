@@ -47,7 +47,7 @@ test("markdown escapes formatting characters", () => {
   assert.equal(md("a *b* [c](d) <x> #1 | `e`"), "a \\*b\\* \\[c\\](d) \\<x\\> \\#1 \\| \\`e\\`");
   const out = reportToMarkdown({ kind: "worry", subject: "x", headline: "<script>", sections: [], updatedAt: null });
   assert.ok(out.includes("# \\<script\\>"));
-  assert.ok(errorToMarkdown("No key").includes("[Get your key](https://lumantir.com/en/agente/)"));
+  assert.ok(errorToMarkdown("No key").includes("[Get your key](https://lumantir.com/en/agent/)"));
 });
 
 test("risk dots", () => {
